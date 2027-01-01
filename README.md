@@ -59,7 +59,7 @@ El correo solo dice "Tienes un aviso nuevo. Abre la app para verlo." (sin cifras
 ## 3. Cómo saber que está corriendo
 
 - **En la app**: el Resumen muestra la hora de la última corrida. Si el recolector lleva más de 90 minutos sin correr, o la última lectura tiene más de 2 horas, aparece un aviso arriba.
-- **En GitHub**: pestaña **Actions**. Debe haber una corrida de "Recolector" cada media hora, más o menos, con una marca verde. Dentro solo verás frases como "lectura nueva guardada" o "sin lectura nueva": nunca tus datos.
+- **En GitHub**: pestaña **Actions**. Debe haber una corrida de "Recolector" cada media hora, más o menos, con una marca verde (se programa cada 15 minutos porque GitHub atrasa u omite parte de las corridas). Dentro solo verás frases como "lectura nueva guardada" o "sin lectura nueva": nunca tus datos.
 - **La primera corrida** arranca sola al subir el código. También puedes lanzarla a mano: **Actions → Recolector → Run workflow**.
 
 Qué significan los resultados:

@@ -4,8 +4,9 @@ name: Recolector
 
 on:
   schedule:
-    # Cada 30 minutos, en minutos que no son :00 ni :30 (a esas horas GitHub va más cargado y retrasa los horarios). Hora UTC.
-    - cron: "9,39 * * * *"
+    # Se pide cada 15 minutos porque GitHub atrasa u omite corridas programadas (con "9,39" solo ejecutaba una por hora):
+    # así queda, en la práctica, una lectura cada 30 minutos o menos. Minutos que no son :00 ni :30. Hora UTC.
+    - cron: "4,19,34,49 * * * *"
   workflow_dispatch:
   push:
     branches:
