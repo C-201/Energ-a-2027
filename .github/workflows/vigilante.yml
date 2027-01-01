@@ -1,0 +1,51 @@
+# Mi consumo eléctrico v2.0 — vigilante: cada 3 horas comprueba que el recolector sigue vivo y avisa si no.
+# Una vez por semana deja un commit mínimo en la rama principal (docs/latido-semanal.json) para que el
+# repositorio tenga actividad: GitHub desactiva los flujos programados de un repositorio público tras 60 días sin actividad.
+name: Vigilante
+
+on:
+  schedule:
+    # Cada 3 horas, en un minuto distinto al del recolector. Hora UTC.
+    - cron: "24 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+# Mismo grupo que el recolector: los dos escriben en la rama `datos`.
+concurrency:
+  group: datos
+  cancel-in-progress: false
+
+jobs:
+  vigilar:
+    name: Vigilar la medición
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Código (rama principal)
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Rama de datos
+        id: rama
+        run: bash recolector/datos.sh preparar _datos
+
+      - name: Vigilar
+        env:
+          CLAVE_DATOS: ${{ secrets.CLAVE_DATOS }}
+          DIR_DATOS: _datos
+          ARCHIVO_SEMANAL: docs/latido-semanal.json
+        run: node recolector/vigilar.mjs
+
+      - name: Subir el estado de los avisos (solo si hay cambios)
+        if: ${{ !cancelled() && steps.rama.outcome == 'success' }}
+        run: bash recolector/datos.sh guardar _datos "Vigilante"
+
+      - name: Latido semanal en la rama principal (solo si cambió)
+        if: ${{ !cancelled() }}
+        run: bash recolector/datos.sh semanal docs/latido-semanal.json "Latido semanal"

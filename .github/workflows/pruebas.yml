@@ -1,0 +1,33 @@
+# Mi consumo eléctrico v2.0 — pruebas del recolector (sin dependencias: solo Node). Todo lo externo está simulado.
+name: Pruebas
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "recolector/**"
+      - "docs/engine.js"
+      - "docs/cripto.js"
+      - ".github/workflows/pruebas.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    name: Pruebas del recolector
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Código
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Se listan los archivos (y no la carpeta) porque desde Node 22 `node --test carpeta/` ya no la recorre.
+      - name: Pruebas
+        run: |
+          node --version
+          node --test recolector/pruebas/*.test.mjs

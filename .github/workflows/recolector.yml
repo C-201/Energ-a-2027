@@ -1,0 +1,60 @@
+# Mi consumo eléctrico v2.0 — recolector: lee el medidor cada 30 minutos y guarda los datos CIFRADOS en la rama `datos`.
+# El repositorio y estos registros son públicos: ningún paso imprime datos. Todo el git está en recolector/datos.sh.
+name: Recolector
+
+on:
+  schedule:
+    # Cada 30 minutos, en minutos que no son :00 ni :30 (a esas horas GitHub va más cargado y retrasa los horarios). Hora UTC.
+    - cron: "9,39 * * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "recolector/**"
+      - "docs/engine.js"
+      - ".github/workflows/recolector.yml"
+
+permissions:
+  contents: write
+  issues: write
+
+# Un solo grupo para todo lo que escribe en la rama `datos` (recolector y vigilante): nunca dos a la vez.
+# No se cancela la corrida en curso.
+concurrency:
+  group: datos
+  cancel-in-progress: false
+
+jobs:
+  recolectar:
+    name: Leer el medidor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Código (rama principal)
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Rama de datos (se crea huérfana la primera vez)
+        id: rama
+        run: bash recolector/datos.sh preparar _datos
+
+      - name: Leer el medidor y guardar cifrado
+        env:
+          CLAVE_DATOS: ${{ secrets.CLAVE_DATOS }}
+          MEDIDOR: ${{ secrets.MEDIDOR || secrets.MEDICION }}
+          DIR_DATOS: _datos
+          CERRAR_DESPUES: ${{ runner.temp }}/incidencias-por-cerrar.json
+        run: node recolector/recolectar.mjs
+
+      - name: Subir los datos (solo si hay cambios)
+        if: ${{ !cancelled() && steps.rama.outcome == 'success' }}
+        run: bash recolector/datos.sh guardar _datos "Datos actualizados"
+
+      - name: Cerrar las incidencias ya aplicadas
+        env:
+          CERRAR_DESPUES: ${{ runner.temp }}/incidencias-por-cerrar.json
+        run: node recolector/recolectar.mjs --cerrar
